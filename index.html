@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TZ — Timezone Converter</title>
+  <meta name="description" content="Convert times between timezones. Developer-friendly with ISO strings and Unix timestamps.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌍</text></svg>">
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-hover: #334155;
+      --primary: #3b82f6;
+      --primary-hover: #2563eb;
+      --text: #f1f5f9;
+      --text-dim: #94a3b8;
+      --accent: #22d3ee;
+      --success: #10b981;
+      --border: #334155;
+      --radius: 12px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.6;
+    }
+
+    .container {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 2rem 1.5rem;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 3rem;
+    }
+
+    h1 {
+      font-size: 2.5rem;
+      font-weight: 700;
+      background: linear-gradient(135deg, var(--primary), var(--accent));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 0.5rem;
+    }
+
+    .subtitle {
+      color: var(--text-dim);
+      font-size: 1.1rem;
+    }
+
+    .card {
+      background: var(--surface);
+      border-radius: var(--radius);
+      padding: 1.5rem;
+      margin-bottom: 1.5rem;
+      border: 1px solid var(--border);
+    }
+
+    .card-title {
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-dim);
+      margin-bottom: 1rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    /* Current Time Section */
+    .current-time {
+      text-align: center;
+      padding: 2rem;
+    }
+
+    .big-time {
+      font-size: 3.5rem;
+      font-weight: 700;
+      font-family: 'SF Mono', 'Fira Code', monospace;
+      color: var(--accent);
+      letter-spacing: -0.02em;
+    }
+
+    .current-date {
+      font-size: 1.2rem;
+      color: var(--text-dim);
+      margin-top: 0.5rem;
+    }
+
+    .current-tz {
+      font-size: 0.9rem;
+      color: var(--text-dim);
+      margin-top: 0.25rem;
+    }
+
+    /* Converter Section */
+    .converter-grid {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      gap: 1rem;
+      align-items: end;
+    }
+
+    @media (max-width: 600px) {
+      .converter-grid {
+        grid-template-columns: 1fr;
+      }
+      .swap-btn {
+        order: 3;
+      }
+    }
+
+    .input-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    label {
+      font-size: 0.85rem;
+      color: var(--text-dim);
+      font-weight: 500;
+    }
+
+    input, select {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.75rem 1rem;
+      font-size: 1rem;
+      color: var(--text);
+      width: 100%;
+      transition: border-color 0.2s;
+    }
+
+    input:focus, select:focus {
+      outline: none;
+      border-color: var(--primary);
+    }
+
+    select {
+      cursor: pointer;
+    }
+
+    .swap-btn {
+      background: var(--surface-hover);
+      border: none;
+      border-radius: 50%;
+      width: 48px;
+      height: 48px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      color: var(--text);
+      font-size: 1.5rem;
+      transition: all 0.2s;
+      margin-bottom: 0.25rem;
+    }
+
+    .swap-btn:hover {
+      background: var(--primary);
+      transform: rotate(180deg);
+    }
+
+    .result-display {
+      background: var(--bg);
+      border-radius: 8px;
+      padding: 1.5rem;
+      margin-top: 1.5rem;
+      text-align: center;
+    }
+
+    .result-time {
+      font-size: 2rem;
+      font-weight: 600;
+      color: var(--accent);
+      font-family: 'SF Mono', 'Fira Code', monospace;
+    }
+
+    .result-date {
+      color: var(--text-dim);
+      margin-top: 0.25rem;
+    }
+
+    .result-offset {
+      font-size: 0.85rem;
+      color: var(--text-dim);
+      margin-top: 0.5rem;
+    }
+
+    /* World Clocks */
+    .clocks-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 1rem;
+    }
+
+    .clock-item {
+      background: var(--bg);
+      border-radius: 8px;
+      padding: 1rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+      transition: all 0.2s;
+      border: 1px solid transparent;
+    }
+
+    .clock-item:hover {
+      border-color: var(--primary);
+      transform: translateY(-2px);
+    }
+
+    .clock-item.active {
+      border-color: var(--accent);
+      background: rgba(34, 211, 238, 0.1);
+    }
+
+    .clock-city {
+      font-weight: 600;
+      font-size: 0.95rem;
+    }
+
+    .clock-label {
+      font-size: 0.75rem;
+      color: var(--text-dim);
+    }
+
+    .clock-time {
+      font-family: 'SF Mono', 'Fira Code', monospace;
+      font-size: 1.1rem;
+      font-weight: 600;
+    }
+
+    .clock-offset {
+      font-size: 0.75rem;
+      color: var(--text-dim);
+    }
+
+    /* Dev Tools */
+    .dev-tools {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 1rem;
+    }
+
+    .dev-item {
+      background: var(--bg);
+      border-radius: 8px;
+      padding: 1rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+    }
+
+    .dev-label {
+      font-size: 0.85rem;
+      color: var(--text-dim);
+    }
+
+    .dev-value {
+      font-family: 'SF Mono', 'Fira Code', monospace;
+      font-size: 0.9rem;
+      color: var(--accent);
+      background: var(--surface-hover);
+      padding: 0.5rem 0.75rem;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.2s;
+      word-break: break-all;
+      text-align: right;
+    }
+
+    .dev-value:hover {
+      background: var(--primary);
+      color: white;
+    }
+
+    .dev-value.copied {
+      background: var(--success);
+      color: white;
+    }
+
+    /* Add Zone */
+    .add-zone-container {
+      display: flex;
+      gap: 0.5rem;
+    }
+
+    .add-zone-container select {
+      flex: 1;
+    }
+
+    .add-btn {
+      background: var(--primary);
+      border: none;
+      border-radius: 8px;
+      padding: 0.75rem 1.5rem;
+      color: white;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .add-btn:hover {
+      background: var(--primary-hover);
+    }
+
+    /* Footer */
+    footer {
+      text-align: center;
+      color: var(--text-dim);
+      font-size: 0.85rem;
+      margin-top: 3rem;
+      padding-top: 2rem;
+      border-top: 1px solid var(--border);
+    }
+
+    footer a {
+      color: var(--primary);
+      text-decoration: none;
+    }
+
+    footer a:hover {
+      text-decoration: underline;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 2rem;
+      left: 50%;
+      transform: translateX(-50%) translateY(100px);
+      background: var(--success);
+      color: white;
+      padding: 0.75rem 1.5rem;
+      border-radius: 8px;
+      font-weight: 500;
+      opacity: 0;
+      transition: all 0.3s;
+      z-index: 1000;
+    }
+
+    .toast.show {
+      transform: translateX(-50%) translateY(0);
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>🌍 TZ</h1>
+      <p class="subtitle">Timezone Converter for Developers</p>
+    </header>
+
+    <!-- Current Time -->
+    <div class="card current-time">
+      <div class="big-time" id="currentTime">--:--:--</div>
+      <div class="current-date" id="currentDate">Loading...</div>
+      <div class="current-tz" id="currentTz"></div>
+    </div>
+
+    <!-- Converter -->
+    <div class="card">
+      <div class="card-title">
+        <span>🔄</span> Convert Time
+      </div>
+      <div class="converter-grid">
+        <div class="input-group">
+          <label for="fromTime">Time</label>
+          <input type="time" id="fromTime" step="60">
+          <select id="fromZone"></select>
+        </div>
+        <button class="swap-btn" id="swapBtn" title="Swap timezones">⇄</button>
+        <div class="input-group">
+          <label for="toZone">Convert to</label>
+          <div class="result-display">
+            <div class="result-time" id="resultTime">--:--</div>
+            <div class="result-date" id="resultDate"></div>
+            <div class="result-offset" id="resultOffset"></div>
+          </div>
+          <select id="toZone"></select>
+        </div>
+      </div>
+    </div>
+
+    <!-- World Clocks -->
+    <div class="card">
+      <div class="card-title">
+        <span>🕐</span> World Clocks
+        <span style="flex:1"></span>
+        <div class="add-zone-container">
+          <select id="addZoneSelect" style="max-width: 180px; font-size: 0.85rem;"></select>
+          <button class="add-btn" id="addZoneBtn" style="padding: 0.5rem 1rem; font-size: 0.85rem;">+ Add</button>
+        </div>
+      </div>
+      <div class="clocks-grid" id="clocksGrid"></div>
+    </div>
+
+    <!-- Dev Tools -->
+    <div class="card">
+      <div class="card-title">
+        <span>⚡</span> Developer Formats <span style="font-size: 0.75rem; color: var(--text-dim); font-weight: 400;">(click to copy)</span>
+      </div>
+      <div class="dev-tools" id="devTools"></div>
+    </div>
+
+    <footer>
+      Built for developers who schedule across timezones.<br>
+      <a href="https://entazis.dev">entazis.dev</a>
+    </footer>
+  </div>
+
+  <div class="toast" id="toast">Copied!</div>
+
+  <script>
+    // Popular timezones with friendly names
+    const TIMEZONES = [
+      { tz: 'UTC', city: 'UTC', label: 'Coordinated Universal Time' },
+      { tz: 'America/New_York', city: 'New York', label: 'Eastern Time' },
+      { tz: 'America/Chicago', city: 'Chicago', label: 'Central Time' },
+      { tz: 'America/Denver', city: 'Denver', label: 'Mountain Time' },
+      { tz: 'America/Los_Angeles', city: 'Los Angeles', label: 'Pacific Time' },
+      { tz: 'America/Toronto', city: 'Toronto', label: 'Eastern Time' },
+      { tz: 'America/Vancouver', city: 'Vancouver', label: 'Pacific Time' },
+      { tz: 'America/Sao_Paulo', city: 'São Paulo', label: 'Brasilia Time' },
+      { tz: 'Europe/London', city: 'London', label: 'GMT/BST' },
+      { tz: 'Europe/Paris', city: 'Paris', label: 'Central European' },
+      { tz: 'Europe/Berlin', city: 'Berlin', label: 'Central European' },
+      { tz: 'Europe/Budapest', city: 'Budapest', label: 'Central European' },
+      { tz: 'Europe/Amsterdam', city: 'Amsterdam', label: 'Central European' },
+      { tz: 'Europe/Stockholm', city: 'Stockholm', label: 'Central European' },
+      { tz: 'Europe/Moscow', city: 'Moscow', label: 'Moscow Time' },
+      { tz: 'Asia/Dubai', city: 'Dubai', label: 'Gulf Standard' },
+      { tz: 'Asia/Kolkata', city: 'Mumbai', label: 'India Standard' },
+      { tz: 'Asia/Singapore', city: 'Singapore', label: 'Singapore Time' },
+      { tz: 'Asia/Hong_Kong', city: 'Hong Kong', label: 'Hong Kong Time' },
+      { tz: 'Asia/Shanghai', city: 'Shanghai', label: 'China Standard' },
+      { tz: 'Asia/Tokyo', city: 'Tokyo', label: 'Japan Standard' },
+      { tz: 'Asia/Seoul', city: 'Seoul', label: 'Korea Standard' },
+      { tz: 'Australia/Sydney', city: 'Sydney', label: 'Australian Eastern' },
+      { tz: 'Australia/Melbourne', city: 'Melbourne', label: 'Australian Eastern' },
+      { tz: 'Pacific/Auckland', city: 'Auckland', label: 'New Zealand' },
+    ];
+
+    // Default display zones
+    const DEFAULT_ZONES = ['UTC', 'America/New_York', 'Europe/London', 'Europe/Budapest', 'Asia/Tokyo'];
+    
+    let displayZones = JSON.parse(localStorage.getItem('tz_zones')) || [...DEFAULT_ZONES];
+    let localTz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+    // Elements
+    const currentTimeEl = document.getElementById('currentTime');
+    const currentDateEl = document.getElementById('currentDate');
+    const currentTzEl = document.getElementById('currentTz');
+    const fromTimeEl = document.getElementById('fromTime');
+    const fromZoneEl = document.getElementById('fromZone');
+    const toZoneEl = document.getElementById('toZone');
+    const resultTimeEl = document.getElementById('resultTime');
+    const resultDateEl = document.getElementById('resultDate');
+    const resultOffsetEl = document.getElementById('resultOffset');
+    const clocksGridEl = document.getElementById('clocksGrid');
+    const devToolsEl = document.getElementById('devTools');
+    const addZoneSelectEl = document.getElementById('addZoneSelect');
+    const toastEl = document.getElementById('toast');
+
+    // Populate timezone selects
+    function populateSelects() {
+      const options = TIMEZONES.map(t => 
+        `<option value="${t.tz}">${t.city} (${t.label})</option>`
+      ).join('');
+      
+      fromZoneEl.innerHTML = options;
+      toZoneEl.innerHTML = options;
+      addZoneSelectEl.innerHTML = options;
+      
+      // Set defaults
+      fromZoneEl.value = localTz.includes('Europe') ? 'Europe/Budapest' : localTz;
+      toZoneEl.value = 'UTC';
+    }
+
+    // Get timezone offset string
+    function getOffsetString(tz) {
+      const now = new Date();
+      const formatter = new Intl.DateTimeFormat('en-US', {
+        timeZone: tz,
+        timeZoneName: 'shortOffset'
+      });
+      const parts = formatter.formatToParts(now);
+      const offsetPart = parts.find(p => p.type === 'timeZoneName');
+      return offsetPart ? offsetPart.value : '';
+    }
+
+    // Format time for a timezone
+    function formatTime(date, tz, format = 'time') {
+      const options = { timeZone: tz };
+      
+      if (format === 'time') {
+        options.hour = '2-digit';
+        options.minute = '2-digit';
+        options.second = '2-digit';
+        options.hour12 = false;
+      } else if (format === 'timeShort') {
+        options.hour = '2-digit';
+        options.minute = '2-digit';
+        options.hour12 = false;
+      } else if (format === 'date') {
+        options.weekday = 'long';
+        options.year = 'numeric';
+        options.month = 'long';
+        options.day = 'numeric';
+      } else if (format === 'dateShort') {
+        options.weekday = 'short';
+        options.month = 'short';
+        options.day = 'numeric';
+      }
+      
+      return new Intl.DateTimeFormat('en-US', options).format(date);
+    }
+
+    // Update current time display
+    function updateCurrentTime() {
+      const now = new Date();
+      currentTimeEl.textContent = formatTime(now, localTz, 'time');
+      currentDateEl.textContent = formatTime(now, localTz, 'date');
+      currentTzEl.textContent = `${localTz} • ${getOffsetString(localTz)}`;
+    }
+
+    // Update converter
+    function updateConverter() {
+      const fromTz = fromZoneEl.value;
+      const toTz = toZoneEl.value;
+      const timeValue = fromTimeEl.value;
+      
+      if (!timeValue) {
+        // Use current time
+        const now = new Date();
+        fromTimeEl.value = formatTime(now, fromTz, 'timeShort');
+      }
+      
+      const [hours, minutes] = fromTimeEl.value.split(':').map(Number);
+      
+      // Create a date in the from timezone
+      const now = new Date();
+      const fromDate = new Date(now.toLocaleString('en-US', { timeZone: fromTz }));
+      fromDate.setHours(hours, minutes, 0, 0);
+      
+      // Get the offset difference
+      const fromOffset = new Date(now.toLocaleString('en-US', { timeZone: fromTz })).getTime() - now.getTime();
+      const toOffset = new Date(now.toLocaleString('en-US', { timeZone: toTz })).getTime() - now.getTime();
+      
+      // Calculate the result time
+      const resultDate = new Date(fromDate.getTime() - fromOffset + toOffset);
+      
+      resultTimeEl.textContent = formatTime(resultDate, toTz, 'timeShort');
+      resultDateEl.textContent = formatTime(resultDate, toTz, 'dateShort');
+      resultOffsetEl.textContent = getOffsetString(toTz);
+    }
+
+    // Update world clocks
+    function updateClocks() {
+      const now = new Date();
+      
+      clocksGridEl.innerHTML = displayZones.map(tz => {
+        const tzInfo = TIMEZONES.find(t => t.tz === tz) || { city: tz, label: '' };
+        const isLocal = tz === localTz;
+        
+        return `
+          <div class="clock-item ${isLocal ? 'active' : ''}" data-tz="${tz}" title="Click to use in converter">
+            <div>
+              <div class="clock-city">${tzInfo.city} ${isLocal ? '(You)' : ''}</div>
+              <div class="clock-label">${tzInfo.label}</div>
+            </div>
+            <div style="text-align: right;">
+              <div class="clock-time">${formatTime(now, tz, 'timeShort')}</div>
+              <div class="clock-offset">${getOffsetString(tz)}</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+      
+      // Add click handlers
+      clocksGridEl.querySelectorAll('.clock-item').forEach(item => {
+        item.addEventListener('click', () => {
+          fromZoneEl.value = item.dataset.tz;
+          updateConverter();
+        });
+      });
+    }
+
+    // Update dev tools
+    function updateDevTools() {
+      const now = new Date();
+      
+      const formats = [
+        { label: 'Unix Timestamp', value: Math.floor(now.getTime() / 1000) },
+        { label: 'Unix (ms)', value: now.getTime() },
+        { label: 'ISO 8601', value: now.toISOString() },
+        { label: 'ISO (Local)', value: new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, -1) },
+        { label: 'RFC 2822', value: now.toUTCString() },
+        { label: 'UTC Offset', value: getOffsetString(localTz) },
+      ];
+      
+      devToolsEl.innerHTML = formats.map(f => `
+        <div class="dev-item">
+          <span class="dev-label">${f.label}</span>
+          <span class="dev-value" data-value="${f.value}">${f.value}</span>
+        </div>
+      `).join('');
+      
+      // Add copy handlers
+      devToolsEl.querySelectorAll('.dev-value').forEach(el => {
+        el.addEventListener('click', () => {
+          navigator.clipboard.writeText(el.dataset.value);
+          el.classList.add('copied');
+          showToast('Copied to clipboard!');
+          setTimeout(() => el.classList.remove('copied'), 1000);
+        });
+      });
+    }
+
+    // Show toast
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add('show');
+      setTimeout(() => toastEl.classList.remove('show'), 2000);
+    }
+
+    // Add zone
+    document.getElementById('addZoneBtn').addEventListener('click', () => {
+      const tz = addZoneSelectEl.value;
+      if (!displayZones.includes(tz)) {
+        displayZones.push(tz);
+        localStorage.setItem('tz_zones', JSON.stringify(displayZones));
+        updateClocks();
+        showToast('Timezone added!');
+      }
+    });
+
+    // Swap timezones
+    document.getElementById('swapBtn').addEventListener('click', () => {
+      const fromTz = fromZoneEl.value;
+      fromZoneEl.value = toZoneEl.value;
+      toZoneEl.value = fromTz;
+      updateConverter();
+    });
+
+    // Event listeners
+    fromTimeEl.addEventListener('change', updateConverter);
+    fromZoneEl.addEventListener('change', updateConverter);
+    toZoneEl.addEventListener('change', updateConverter);
+
+    // Initialize
+    populateSelects();
+    updateCurrentTime();
+    updateConverter();
+    updateClocks();
+    updateDevTools();
+
+    // Update every second
+    setInterval(() => {
+      updateCurrentTime();
+      updateClocks();
+      updateDevTools();
+    }, 1000);
+
+    // Track page visit
+    fetch('/api/track', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        metrics: [{
+          name: 'web_page_visits',
+          type: 'counter',
+          value: 1,
+          labels: { site: 'tz', page: location.pathname }
+        }]
+      })
+    }).catch(() => {});
+  </script>
+</body>
+</html>
